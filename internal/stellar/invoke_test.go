@@ -1,14 +1,17 @@
 package stellar
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
 	"bytes"
 	"encoding/base64"
 	"strings"
-	"testing"
-
 	"github.com/stellar/go-stellar-sdk/keypair"
 	"github.com/stellar/go-stellar-sdk/xdr"
 )
+
 
 // TestAuthorizeInvocation_MalformedContractID asserts that a malformed contract
 // ID results in an error rather than a panic, satisfying CLAUDE.md §8 ("No
@@ -352,5 +355,56 @@ func TestAuthCredentialsAddressKey_DistinguishesAddresses(t *testing.T) {
 	}
 	if v2Key != firstKey {
 		t.Error("Address and AddressV2 for the same address produced different keys")
+	}
+}
+func TestFetchSequenceNumber(t *testing.T) {
+	tests := []struct {
+		name        string
+		statusCode  int
+		responseBody string
+		wantError   bool
+		wantSeq     int64
+	}{
+		{
+			name:        "success",
+			statusCode:  http.StatusOK,
+			responseBody: `{"jsonrpc":"2.0","id":1,"result":{"latestLedger":4611230,"entries":[{"key":"AAAABg==","xdr":"AAAAgA==","liveUntilLedgerSeq":5000000}]}}`,
+			wantError:   false,
+			wantSeq     0,
+		},
+		{
+			name:        "rpc error",
+			statusCode:  http.StatusOK,
+			responseBody: `{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"invalid request"}}`,
+			wantError:   true,
+		},
+		{
+			name:        "http error",
+			statusCode:  http.StatusInternalServerError,
+			responseBody: `internal server error`,
+			wantError:   true,
+		},
+		{
+			name:        "not found / empty entries",
+			statusCode:  http.StatusOK,
+			responseBody: `{"jsonrpc":"2.0","id":1,"result":{"latestLedger":4611230,"entries":[]}}`,
+			wantError:   true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tt.statusCode);
+				_, _ = w.Write([]byte(tt.responseBody))
+			}))
+			defer srv.Close()
+
+			client := NewClient(srv.URL, nil)
+			_, err := fetchSequenceNumber(context.Background(), client, "GBUSXHXV53RH2DXO4OJZXJY7AULCBFFO6DHGAAL6XK77BG5V2NSE253A")
+			if (err != nil) != tt.wantError {
+				t.Errorf("fetchSequenceNumber() error = %v, wantError %v", err, tt.wantError)
+			}
+		})
 	}
 }
