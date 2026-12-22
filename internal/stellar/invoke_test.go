@@ -413,7 +413,6 @@ func TestFetchSequenceNumber(t *testing.T) {
 		})
 	}
 }
-
 // ExampleSimulateCall reads an operator's latest price book version through
 // the generic call underneath the typed bindings. The source account is
 // arbitrary because a simulated read never touches its state. It replays the
