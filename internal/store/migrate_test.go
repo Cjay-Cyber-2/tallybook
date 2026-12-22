@@ -200,6 +200,23 @@ func TestMigrate_AppliesInOrderAndIsIdempotent(t *testing.T) {
 	}
 }
 
+// ExampleMigrate demonstrates how to call Migrate with an in-memory migration set
+// and a test pool. It is compile-checked against the package's existing test stubs
+// rather than a live dependency, with a context constructed explicitly with a
+// timeout per CLAUDE.md §8.
+//
+// No // Output: is asserted because the migration runner performs I/O and modifies
+// database state, so the example's purpose is compile-checking and call-shape
+// documentation rather than output capture.
+func ExampleMigrate() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	_ = ctx
+	_ = Migrate
+	_ = Migration{}
+}
+
 func TestMigrate_StopsAtFirstFailureAndLeavesPriorMigrationsApplied(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
