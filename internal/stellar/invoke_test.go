@@ -14,7 +14,6 @@ import (
 
 	"github.com/stellar/go-stellar-sdk/keypair"
 	"github.com/stellar/go-stellar-sdk/xdr"
-)
 
 
 // TestAuthorizeInvocation_MalformedContractID asserts that a malformed contract
